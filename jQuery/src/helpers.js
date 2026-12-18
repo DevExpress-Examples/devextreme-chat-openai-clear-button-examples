@@ -131,7 +131,7 @@ async function getAIResponse(messagesAI, chatService) {
     messages: messagesAI || '',
     model: deployment,
     max_completion_tokens: 1000,
-    temperature: 0.7,
+    reasoning_effort: 'none',
   };
 
   const requestOptions = {
