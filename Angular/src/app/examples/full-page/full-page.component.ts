@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, ViewChild } from '@angular/core';
+import { Component, ViewChild, signal } from '@angular/core';
 import { DxChatComponent, type DxChatTypes } from 'devextreme-angular/ui/chat';
 import { type DxButtonTypes } from 'devextreme-angular/ui/button';
 import { Observable } from "rxjs";
@@ -12,7 +12,6 @@ import { AsyncPipe } from '@angular/common';
   selector: 'app-full-page',
   imports: [DxButtonModule, DxChatModule, DxToolbarModule, AsyncPipe],
   templateUrl: './full-page.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './full-page.component.scss',
 })
 export class FullPageComponent {
@@ -26,13 +25,13 @@ export class FullPageComponent {
 
   alerts$: Observable<DxChatTypes.Alert[]>;
 
-  copyButtonIcon: string;
+  readonly copyButtonIcon = signal("copy");
 
-  isDisabled = false;
+  readonly isDisabled = signal(false);
 
   regenerationText: string;
 
-  clearButtonOptions: DxButtonTypes.Properties;
+  readonly clearButtonOptions = signal<DxButtonTypes.Properties>({});
 
   constructor(private readonly appService: AppService) {
     loadMessages(this.appService.getDictionary());
@@ -42,13 +41,12 @@ export class FullPageComponent {
     this.alerts$ = this.appService.alerts$;
     this.typingUsers$ = this.appService.typingUsers$;
     this.regenerationText = this.appService.REGENERATION_TEXT;
-    this.copyButtonIcon = "copy";
-    this.clearButtonOptions = {
+    this.clearButtonOptions.set({
       icon: 'clearhistory',
       hint: 'Clear Chat',
       disabled: true,
       onClick: (e: DxButtonTypes.ClickEvent) => this.appService.handleClearChatClick(this.chatInstance)(e),
-    };
+    });
   }
 
   convertToHtml(message: DxChatTypes.Message): string {
@@ -56,35 +54,35 @@ export class FullPageComponent {
   }
 
   async onMessageEntered(e: DxChatTypes.MessageEnteredEvent) {
-    this.clearButtonOptions = { ...this.clearButtonOptions, disabled: false };
-    this.isDisabled = true;
+    this.clearButtonOptions.update((options) => ({ ...options, disabled: false }));
+    this.isDisabled.set(true);
     try {
       await this.appService.onMessageEntered(e);
     } finally {
-      this.isDisabled = false;
+      this.isDisabled.set(false);
     }
   }
 
   onCopyButtonClick(message: DxChatTypes.Message) {
     navigator.clipboard?.writeText(message.text ?? "");
 
-    this.copyButtonIcon = "check";
+    this.copyButtonIcon.set("check");
 
     setTimeout(() => {
-      this.copyButtonIcon = "copy";
+      this.copyButtonIcon.set("copy");
     }, 2500);
   }
 
   async onRegenerateButtonClick() {
     this.appService.updateLastMessage();
     this.appService.toggleDisabledState(true, undefined);
-    this.isDisabled = true;
+    this.isDisabled.set(true);
 
     try {
       await this.appService.regenerate();
     } finally {
       this.appService.toggleDisabledState(false, undefined);
-      this.isDisabled = false;
+      this.isDisabled.set(false);
     }
   }
 }

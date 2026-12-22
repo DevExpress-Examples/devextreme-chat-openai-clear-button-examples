@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, ViewChild } from '@angular/core';
+import { Component, ViewChild, signal } from '@angular/core';
 import { DxChatComponent, type DxChatTypes } from 'devextreme-angular/ui/chat';
 import { type DxButtonTypes } from 'devextreme-angular/ui/button';
 import { Observable } from "rxjs";
@@ -12,7 +12,6 @@ import { AsyncPipe } from '@angular/common';
   selector: 'app-drawer',
   imports: [DxButtonModule, DxChatModule, DxToolbarModule, DxDrawerModule, AsyncPipe],
   templateUrl: './drawer.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './drawer.component.scss',
 })
 export class DrawerComponent {
@@ -26,26 +25,26 @@ export class DrawerComponent {
 
   alerts$: Observable<DxChatTypes.Alert[]>;
 
-  copyButtonIcon: string;
+  readonly copyButtonIcon = signal("copy");
 
-  isDisabled = false;
+  readonly isDisabled = signal(false);
 
   regenerationText: string;
 
-  clearButtonOptions: DxButtonTypes.Properties;
+  readonly clearButtonOptions = signal<DxButtonTypes.Properties>({});
   closeDrawerButtonOptions: DxButtonTypes.Properties = {
     icon: 'close',
     hint: 'Close AI Assistant',
     onClick: () => {
-      this.drawerOpened = false;
-      this.toggleDrawerButtonText = 'Reveal AI Chat';
-      this.toggleDrawerButtonIcon = 'showpanel';
+      this.drawerOpened.set(false);
+      this.toggleDrawerButtonText.set('Reveal AI Chat');
+      this.toggleDrawerButtonIcon.set('showpanel');
     }
   };
 
-  drawerOpened: boolean = false;
-  toggleDrawerButtonText: string = 'Reveal AI Chat';
-  toggleDrawerButtonIcon: string = 'showpanel';
+  readonly drawerOpened = signal(false);
+  readonly toggleDrawerButtonText = signal('Reveal AI Chat');
+  readonly toggleDrawerButtonIcon = signal('showpanel');
 
   constructor(private readonly appService: AppService) {
     loadMessages(this.appService.getDictionary());
@@ -55,24 +54,23 @@ export class DrawerComponent {
     this.alerts$ = this.appService.alerts$;
     this.typingUsers$ = this.appService.typingUsers$;
     this.regenerationText = this.appService.REGENERATION_TEXT;
-    this.copyButtonIcon = "copy";
-    this.clearButtonOptions = {
+    this.clearButtonOptions.set({
       icon: 'clearhistory',
       hint: 'Clear Chat',
       disabled: true,
       onClick: (e: DxButtonTypes.ClickEvent) => this.appService.handleClearChatClick(this.chatInstance)(e),
-    };
+    });
   }
 
   handleRevealAIChatClick() {
-    this.drawerOpened = !this.drawerOpened;
+    this.drawerOpened.update((opened) => !opened);
 
-    if (this.drawerOpened) {
-      this.toggleDrawerButtonText = 'Hide AI Chat';
-      this.toggleDrawerButtonIcon = 'hidepanel';
+    if (this.drawerOpened()) {
+      this.toggleDrawerButtonText.set('Hide AI Chat');
+      this.toggleDrawerButtonIcon.set('hidepanel');
     } else {
-      this.toggleDrawerButtonText = 'Reveal AI Chat';
-      this.toggleDrawerButtonIcon = 'showpanel';
+      this.toggleDrawerButtonText.set('Reveal AI Chat');
+      this.toggleDrawerButtonIcon.set('showpanel');
     }
   }
 
@@ -81,35 +79,35 @@ export class DrawerComponent {
   }
 
   async onMessageEntered(e: DxChatTypes.MessageEnteredEvent) {
-    this.clearButtonOptions = { ...this.clearButtonOptions, disabled: false };
-    this.isDisabled = true;
+    this.clearButtonOptions.update((options) => ({ ...options, disabled: false }));
+    this.isDisabled.set(true);
     try {
       await this.appService.onMessageEntered(e);
     } finally {
-      this.isDisabled = false;
+      this.isDisabled.set(false);
     }
   }
 
   onCopyButtonClick(message: DxChatTypes.Message) {
     navigator.clipboard?.writeText(message.text ?? "");
 
-    this.copyButtonIcon = "check";
+    this.copyButtonIcon.set("check");
 
     setTimeout(() => {
-      this.copyButtonIcon = "copy";
+      this.copyButtonIcon.set("copy");
     }, 2500);
   }
 
   async onRegenerateButtonClick() {
     this.appService.updateLastMessage();
     this.appService.toggleDisabledState(true, undefined);
-    this.isDisabled = true;
+    this.isDisabled.set(true);
 
     try {
       await this.appService.regenerate();
     } finally {
       this.appService.toggleDisabledState(false, undefined);
-      this.isDisabled = false;
+      this.isDisabled.set(false);
     }
   }
 }
