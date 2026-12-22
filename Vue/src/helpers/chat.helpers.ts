@@ -82,7 +82,7 @@ export function useChatLogic(chatInstance: Ref<{ instance: dxChat } | null>) {
       })),
       model: AzureOpenAIConfig.deployment,
       max_completion_tokens: 1000,
-      reasoning_effort: 'none',
+      reasoning_effort: 'none' as const,
     };
 
     const requestOptions = {

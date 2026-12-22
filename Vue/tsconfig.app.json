@@ -2,12 +2,12 @@
   "extends": "@vue/tsconfig/tsconfig.dom.json",
   "include": [
     "env.d.ts",
-    "src*",
-    "src*.vue",
+    "src/**/*",
+    "src/**/*.vue",
     "./typed-router.d.ts"
   ],
   "exclude": [
-    "src__tests__/*"
+    "src/**/__tests__/*"
   ],
   "compilerOptions": {
     "composite": true,
